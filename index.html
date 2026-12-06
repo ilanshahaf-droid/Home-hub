@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מסך בית</title>
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--line:rgba(0,0,0,.08);--tx:#1d1d1b;--sub:#6b6a66;--muted:#9a9993;--acc:#2f6fd6;--acc-bg:#e8f0fc;--ok:#2e7d32;--warn:#a5650b;--warn-bg:#fdf3e1;--bad:#b3261e;--bad-bg:#fbe9e7;--track:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--card:#212121;--line:rgba(255,255,255,.08);--tx:#ededeb;--sub:#a3a29d;--muted:#77766f;--acc:#7fb0ff;--acc-bg:#1d2a3f;--ok:#81c784;--warn:#f0b35a;--warn-bg:#3a2d17;--bad:#f28b82;--bad-bg:#3b1f1d;--track:#333}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Rubik,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:22px;font-weight:600;margin:0}
+.date{font-size:13px;color:var(--sub);margin-top:2px}
+.ibtn{background:none;border:0;color:var(--sub);font-size:22px;padding:8px;border-radius:10px;cursor:pointer}
+.ibtn:active{background:var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.ctitle{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;margin-bottom:6px}
+.ctitle .more{margin-inline-start:auto;font-size:12px;color:var(--acc);font-weight:500;text-decoration:none}
+.ev{display:flex;gap:10px;align-items:baseline;font-size:14px;padding:3px 0}
+.ev .t{color:var(--sub);min-width:84px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.ev .dot{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;color:inherit;display:block;min-height:96px}
+.tile:active{transform:scale(.98)}
+.tile .lab{font-size:12px;color:var(--sub);display:flex;gap:4px;align-items:center}
+.tile .num{font-size:24px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .hint{font-size:12px;color:var(--sub);margin-top:2px}
+.tile .hint.warn{color:var(--warn)}.tile .hint.bad{color:var(--bad)}.tile .hint.ok{color:var(--ok)}
+.bar{height:6px;background:var(--track);border-radius:4px;margin-top:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.bar>i.over{background:var(--bad)}
+.att{list-style:none;margin:0;padding:0}
+.att li{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:7px 0;border-top:1px solid var(--line)}
+.att li:first-child{border-top:0}
+.att li i{font-size:18px;color:var(--warn);flex:none;margin-top:1px}
+.att li a{color:inherit;text-decoration:none;flex:1}
+.att li .x{background:none;border:0;color:var(--muted);font-size:16px;padding:0 4px;cursor:pointer}
+.empty{font-size:13px;color:var(--sub)}
+.apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--sub);font-size:11px;padding:8px 2px;border-radius:12px;text-align:center}
+.app i{font-size:24px;color:var(--tx)}
+.app:active{background:var(--line)}
+.conn{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+button.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.banner{background:var(--acc-bg);border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:14px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.sheet h2{font-size:18px;margin:0 0 10px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px;gap:8px}
+.row small{color:var(--sub);display:block}
+.sw{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--track);position:relative;cursor:pointer;flex:none}
+.sw:checked{background:var(--acc)}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.sw:checked::after{right:21px}
+.upd{font-size:11px;color:var(--muted);text-align:center;margin-top:10px}
+.skel{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 id="hello">שלום</h1><div class="date" id="today"></div></div>
+    <div><button class="ibtn" id="refreshBtn" aria-label="רענון"><i class="ti ti-refresh"></i></button><button class="ibtn" id="setBtn" aria-label="הגדרות"><i class="ti ti-settings"></i></button></div>
+  </header>
+
+  <div class="banner" id="connBanner" hidden>
+    כדי להציג נתונים צריך להתחבר עם Google פעם אחת לכל אחד משני הפרויקטים.
+    <div class="conn" id="connBtns"></div>
+  </div>
+
+  <div class="card" id="cardSched" data-k="sched">
+    <div class="ctitle"><i class="ti ti-calendar"></i><span id="schedTitle">הלו"ז</span><a class="more" href="https://ilanshahaf-droid.github.io/Reminders-web/">ליומן</a></div>
+    <div id="schedBody">טוען…</div>
+  </div>
+
+  <div class="grid" id="tiles"></div>
+
+  <div class="card" id="cardAtt" data-k="att">
+    <div class="ctitle"><i class="ti ti-bell"></i>דורש תשומת לב</div>
+    <ul class="att" id="attList"><li class="skel">טוען…</li></ul>
+  </div>
+
+  <div class="card">
+    <div class="ctitle"><i class="ti ti-apps"></i>האפליקציות שלי</div>
+    <div class="apps" id="apps"></div>
+  </div>
+  <div class="upd" id="upd"></div>
+</div>
+
+<div class="sheet" id="sheet"><div class="in">
+  <h2>הגדרות</h2>
+  <div id="setConn"></div>
+  <div style="font-weight:600;font-size:14px;margin:14px 0 4px">מה להציג</div>
+  <div id="setShow"></div>
+  <div style="margin-top:14px;text-align:left"><button class="btn" id="closeSet">סגירה</button></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+"use strict";
+/* ---------- config ---------- */
+const GH = "https://ilanshahaf-droid.github.io/";
+const PROJ = {
+  budget: { name: "My Budget", url: "https://pznpibrlcbjpcoxagxns.supabase.co",
+    key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6bnBpYnJsY2JqcGNveGFneG5zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NjEzMjUsImV4cCI6MjEwMjUzNzMyNX0.dvfKlGyI1U_E7G5POQJkLn28gky7cTyJbQqT3Mie_YU",
+    apps: "סדר יום, תקציב, משק בית, טפסים" },
+  down: { name: "Down to the bone", url: "https://btbqngxgxsvbcocxxdhk.supabase.co",
+    key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ0YnFuZ3hneHN2YmNvY3h4ZGhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNzAwOTUsImV4cCI6MjEwNTY0NjA5NX0.Lf2BYf77Xtkp6zWyuDx8TF9BM9ceEIAG6IFVw3Viso8",
+    apps: "מטלות הבית, חצי חצי, הקופה שלנו" }
+};
+const APPS = [
+  { n: "סדר יום", i: "ti-checklist", u: "Reminders-web/" },
+  { n: "תקציב", i: "ti-wallet", u: "My-budget-new/" },
+  { n: "קניות", i: "ti-shopping-cart", u: "House-manager/" },
+  { n: "טפסים", i: "ti-forms", u: "My-Forms/" },
+  { n: "מטלות", i: "ti-bucket", u: "Family-work/" },
+  { n: "חצי חצי", i: "ti-scale", u: "Hetzi-hetzi/" },
+  { n: "הקופה", i: "ti-pig-money", u: "Ayala-save-money/" },
+  { n: "זכרונות", i: "ti-photo", u: "Vacation-album/" },
+  { n: "בריאות", i: "ti-heart-rate-monitor", u: "Be-Healthy/" },
+  { n: "מדריך חיפה", i: "ti-map-pin", u: "Haifa-guide/" },
+  { n: "לאן יוצאים", i: "ti-trees", u: "Where-to-go/" },
+  { n: "משחקים", i: "ti-dice-5", u: "Family-games/" }
+];
+const TILES = [
+  { k: "tasks", n: "משימות להיום", p: "budget" },
+  { k: "budget", n: "תקציב החודש", p: "budget" },
+  { k: "shop", n: "רשימת קניות", p: "budget" },
+  { k: "chores", n: "מטלות הבית", p: "down" },
+  { k: "hetzi", n: "חצי חצי", p: "down" },
+  { k: "kupa", n: "הקופה של איילה", p: "down" }
+];
+
+/* ---------- small helpers ---------- */
+const $ = id => document.getElementById(id);
+const LS = { get(k, d) { try { const v = localStorage.getItem("hub_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+             set(k, v) { try { localStorage.setItem("hub_" + k, JSON.stringify(v)); } catch (e) {} } };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = n => "₪" + Math.round(Math.abs(n)).toLocaleString("he-IL");
+const pad = n => String(n).padStart(2, "0");
+const hm = ms => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const dayStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const ym = (d = new Date()) => d.getFullYear() + "-" + pad(d.getMonth() + 1);
+const show = LS.get("show", {});
+const isOn = k => show[k] !== false;
+
+/* ---------- supabase clients (own storage keys, no clash with the other apps) ---------- */
+const SB = {};
+for (const p of Object.keys(PROJ)) {
+  SB[p] = window.supabase.createClient(PROJ[p].url, PROJ[p].key, {
+    auth: { storageKey: "hub-auth-" + p, flowType: "implicit", detectSessionInUrl: false, persistSession: true, autoRefreshToken: true,
+            lock: async (n, t, fn) => await fn() }
+  });
+}
+async function consumeOAuthHash() {
+  const p = LS.get("pending", null);
+  if (!p || !location.hash.includes("access_token")) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  LS.set("pending", null);
+  history.replaceState(null, "", location.pathname);
+  await SB[p].auth.setSession({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token") });
+}
+async function login(p) {
+  LS.set("pending", p);
+  await SB[p].auth.signInWithOAuth({ provider: "google",
+    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } });
+}
+async function logout(p) { await SB[p].auth.signOut(); LS.set("cache", {}); loadAll(); }
+const sess = {};
+async function getSessions() {
+  for (const p of Object.keys(SB)) { const { data } = await SB[p].auth.getSession(); sess[p] = data.session || null; }
+}
+
+/* ---------- data loaders: each returns a small summary object ---------- */
+const L = {};
+L.sched = async () => {
+  const now = Date.now(), t0 = dayStart(), t2 = t0 + 2 * 864e5;
+  const { data, error } = await SB.budget.from("rem_events").select("title,start_ms,end_ms,all_day,color,key")
+    .gte("end_ms", t0).lt("start_ms", t2).order("start_ms").limit(200);
+  if (error) throw error;
+  const ev = (data || []).filter(e => e.key !== "__ds" && e.title);
+  const today = ev.filter(e => e.start_ms < t0 + 864e5 && (e.all_day || e.end_ms > now));
+  const tomorrow = ev.filter(e => e.start_ms >= t0 + 864e5 || (e.all_day && e.end_ms > t0 + 864e5 && e.start_ms < t2));
+  const useToday = today.length > 0;
+  return { label: useToday ? "היום" : "מחר", list: (useToday ? today : tomorrow).slice(0, 6) };
+};
+L.tasks = async () => {
+  const end = dayStart() + 864e5;
+  const { data, error } = await SB.budget.from("rem_tasks").select("id,title,trigger_at,done,deleted,important,snooze_until")
+    .eq("done", false).lt("trigger_at", end).limit(500);
+  if (error) throw error;
+  const live = (data || []).filter(t => !t.deleted && t.title);
+  const t0 = dayStart();
+  const overdue = live.filter(t => t.trigger_at < t0);
+  return { today: live.length, overdue: overdue.length, overdueTitles: overdue.slice(0, 3).map(t => t.title) };
+};
+const bnorm = s => String(s || "").trim().replace(/-/g, "–").replace(/\s+/g, " ");
+L.budget = async () => {
+  const { data, error } = await SB.budget.from("budget_data").select("data,updated_at").order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  const st = (data && data.data) || {};
+  const m = ym(), manual = st.manual || [];
+  const isExp = x => String(x && x.type || "").toLowerCase() === "expense";
+  const splitK = manual.some(x => x && x.source === "קיבוץ" && isExp(x) && String(x.date || "").slice(0, 7) === m);
+  const ao = st.amountOverrides || {};
+  const rows = (st.spendee || []).filter(x => !(isExp(x) && bnorm(x.category) === "הוצאות קיבוץ" && splitK)).concat(manual);
+  let spent = 0;
+  for (const x of rows) {
+    if (!x || !isExp(x) || String(x.date || "").slice(0, 7) !== m) continue;
+    const key = [x.date || "", bnorm(x.type), Number(x.amount || 0).toFixed(2), bnorm(x.wallet), bnorm(x.note)].join("|");
+    const o = ao[key];
+    spent += Math.abs(o != null && isFinite(+o) ? +o : +x.amount || 0);
+  }
+  const b = (st.settings && st.settings.budgets) || {};
+  const total = Object.values(b).reduce((s, v) => s + (+v || 0), 0);
+  return { spent, total };
+};
+L.shop = async () => {
+  const { data, error } = await SB.budget.from("user_data").select("payload,owner_id,updated_at").eq("kind", "shopping_lists");
+  if (error) throw error;
+  const uid = sess.budget && sess.budget.user.id;
+  const row = (data || []).find(r => r.owner_id === uid) || (data || [])[0];
+  const lists = (row && row.payload) || {};
+  const main = lists.main || Object.values(lists)[0] || { items: [], bought: [] };
+  const open = (main.items || []).filter(i => !(main.bought || []).includes(i));
+  return { count: open.length, sample: open.slice(0, 4) };
+};
+L.chores = async () => {
+  const { data, error } = await SB.down.from("ch_reports").select("id,title,status,kid_id").eq("status", "pending").limit(100);
+  if (error) throw error;
+  return { pending: (data || []).length };
+};
+L.hetzi = async () => {
+  const { data, error } = await SB.down.from("hetzi_entries").select("type,payer,amount,split").limit(20000);
+  if (error) throw error;
+  let bal = 0;
+  for (const e of data || []) {
+    const a = +e.amount || 0, sh = e.type !== "transfer" && (e.split === "a" || e.split === "b") ? (e.split === "a" ? 1 : 0) : .5;
+    if (e.type === "expense") bal += (e.payer === "a" ? a : 0) - a * sh;
+    else if (e.type === "income") bal += a * sh - (e.payer === "a" ? a : 0);
+    else if (e.type === "transfer") bal += e.payer === "a" ? a : -a;
+  }
+  return { bal };
+};
+L.kupa = async () => {
+  const { data, error } = await SB.down.rpc("kupa_get");
+  if (error) throw error;
+  const tx = (data && data.tx) || [], req = (data && data.requests) || [];
+  const transfers = tx.filter(t => t.type === "transfer").reduce((a, t) => a + (+t.amount || 0), 0);
+  const balance = tx.reduce((a, t) => a + (t.type === "transfer" || t.pot === "bonus" ? 0 : (+t.amount || 0)), 0) + transfers;
+  return { balance, pending: req.filter(r => r && r.status === "pending").length };
+};
+
+/* ---------- render ---------- */
+function greet() {
+  const h = new Date().getHours();
+  $("hello").textContent = (h < 5 ? "לילה טוב" : h < 12 ? "בוקר טוב" : h < 17 ? "צהריים טובים" : h < 21 ? "ערב טוב" : "לילה טוב") + ", אילן";
+  $("today").textContent = new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
+}
+function renderApps() {
+  $("apps").innerHTML = APPS.map(a => `<a class="app" href="${GH + a.u}"><i class="ti ${a.i}" aria-hidden="true"></i>${esc(a.n)}</a>`).join("");
+}
+function renderConn() {
+  const missing = Object.keys(PROJ).filter(p => !sess[p]);
+  $("connBanner").hidden = !missing.length;
+  $("connBtns").innerHTML = missing.map(p => `<button class="btn pri" data-login="${p}"><i class="ti ti-brand-google"></i>${esc(PROJ[p].apps)}</button>`).join("");
+}
+function tileHTML(t, d) {
+  const app = { tasks: "Reminders-web/", budget: "My-budget-new/", shop: "House-manager/", chores: "Family-work/", hetzi: "Hetzi-hetzi/", kupa: "Ayala-save-money/" }[t.k];
+  const icon = { tasks: "ti-checklist", budget: "ti-wallet", shop: "ti-shopping-cart", chores: "ti-bucket", hetzi: "ti-scale", kupa: "ti-pig-money" }[t.k];
+  let num = "—", hint = "", cls = "", extra = "";
+  if (!sess[t.p]) hint = "לא מחובר";
+  else if (d === undefined) { num = "…"; }
+  else if (d && d.err) { hint = "שגיאה בטעינה"; cls = "bad"; }
+  else if (t.k === "tasks") { num = d.today; hint = d.overdue ? d.overdue + " באיחור" : "אין באיחור"; cls = d.overdue ? "warn" : "ok"; }
+  else if (t.k === "budget") {
+    num = money(d.spent);
+    if (d.total > 0) { const pc = d.spent / d.total * 100; hint = "מתוך " + money(d.total); cls = pc > 100 ? "bad" : "";
+      extra = `<div class="bar"><i class="${pc > 100 ? "over" : ""}" style="width:${Math.min(100, pc).toFixed(0)}%"></i></div>`; }
+    else hint = "הוצאות החודש";
+  }
+  else if (t.k === "shop") { num = d.count; hint = d.count ? "פריטים חסרים" : "הרשימה ריקה"; }
+  else if (t.k === "chores") { num = d.pending; hint = d.pending ? "ממתינים לאישור" : "אין ממתינים"; cls = d.pending ? "warn" : "ok"; }
+  else if (t.k === "hetzi") {
+    num = money(d.bal);
+    hint = Math.abs(d.bal) < 0.5 ? "מאוזן" : d.bal > 0 ? "קרן צריכה להעביר לך" : "אתה צריך להעביר לקרן";
+  }
+  else if (t.k === "kupa") { num = money(d.balance); hint = d.pending ? (d.pending === 1 ? "בקשה חדשה" : d.pending + " בקשות חדשות") : "יתרה בקופה"; cls = d.pending ? "warn" : ""; }
+  return `<a class="tile" href="${GH + app}"><div class="lab"><i class="ti ${icon}" aria-hidden="true"></i>${esc(t.n)}</div><div class="num">${num}</div><div class="hint ${cls}">${esc(hint)}</div>${extra}</a>`;
+}
+function render(D) {
+  greet(); renderConn();
+  $("tiles").innerHTML = TILES.filter(t => isOn(t.k)).map(t => tileHTML(t, D[t.k])).join("");
+  // schedule
+  $("cardSched").hidden = !isOn("sched");
+  const s = D.sched;
+  if (!sess.budget) $("schedBody").innerHTML = '<div class="empty">צריך להתחבר כדי לראות את היומן</div>';
+  else if (s === undefined) $("schedBody").innerHTML = '<div class="empty">טוען…</div>';
+  else if (s.err) $("schedBody").innerHTML = '<div class="empty">היומן לא נטען</div>';
+  else {
+    $("schedTitle").textContent = "הלו״ז · " + s.label;
+    $("schedBody").innerHTML = s.list.length ? s.list.map(e => `<div class="ev"><span class="dot" style="background:${/^#[0-9a-f]{3,8}$/i.test(e.color || "") ? e.color : "var(--acc)"}"></span><span class="t">${e.all_day ? "כל היום" : hm(e.start_ms) + "–" + hm(e.end_ms)}</span><span>${esc(e.title)}</span></div>`).join("")
+      : '<div class="empty">אין אירועים ' + (s.label === "היום" ? "נוספים היום" : "מחר") + "</div>";
+  }
+  // attention
+  $("cardAtt").hidden = !isOn("att");
+  const items = [], dis = LS.get("dismiss", {});
+  const add = (id, icon, text, url) => { if (!dis[id]) items.push({ id, icon, text, url }); };
+  if (D.tasks && !D.tasks.err && D.tasks.overdue) add("ov" + dayStart() + "_" + D.tasks.overdue, "ti-clock-exclamation", (D.tasks.overdue === 1 ? "משימה באיחור: " : D.tasks.overdue + " משימות באיחור: ") + D.tasks.overdueTitles.join(", "), "Reminders-web/");
+  if (D.chores && !D.chores.err && D.chores.pending) add("ch" + D.chores.pending + "_" + dayStart(), "ti-bucket", D.chores.pending + " דיווחי מטלות מחכים לאישור שלך", "Family-work/");
+  if (D.kupa && !D.kupa.err && D.kupa.pending) add("ku" + D.kupa.pending + "_" + dayStart(), "ti-pig-money", (D.kupa.pending === 1 ? "בקשה חדשה" : D.kupa.pending + " בקשות חדשות") + " מאיילה בקופה", "Ayala-save-money/");
+  if (D.shop && !D.shop.err && D.shop.count) add("sh" + D.shop.sample.join(), "ti-shopping-cart", "ברשימת הקניות: " + D.shop.sample.join(", ") + (D.shop.count > 4 ? " ועוד " + (D.shop.count - 4) : ""), "House-manager/");
+  const d = new Date();
+  if (d.getDate() <= 5) {
+    const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1).toLocaleDateString("he-IL", { month: "long" });
+    add("att" + ym(), "ti-forms", "כרטיס נוכחות ודוח גפ״ן לחודש " + prev, "My-Forms/");
+  }
+  if (D.budget && !D.budget.err && D.budget.total > 0 && D.budget.spent > D.budget.total) add("bo" + ym(), "ti-alert-triangle", "חרגת מהתקציב החודשי ב-" + money(D.budget.spent - D.budget.total), "My-budget-new/");
+  $("attList").innerHTML = items.length
+    ? items.map(x => `<li><i class="ti ${x.icon}" aria-hidden="true"></i><a href="${GH + x.url}">${esc(x.text)}</a><button class="x" data-dis="${esc(x.id)}" aria-label="הסתר"><i class="ti ti-x" style="color:inherit;font-size:16px;margin:0"></i></button></li>`).join("")
+    : '<li class="empty">הכול מטופל. אין משהו שמחכה לך.</li>';
+}
+function renderSettings() {
+  $("setConn").innerHTML = Object.keys(PROJ).map(p => `<div class="row"><div>${esc(PROJ[p].apps)}<small>${sess[p] ? "מחובר: " + esc(sess[p].user.email) : "לא מחובר"}</small></div>${sess[p] ? `<button class="btn" data-logout="${p}">התנתקות</button>` : `<button class="btn pri" data-login="${p}"><i class="ti ti-brand-google"></i>התחברות</button>`}</div>`).join("");
+  const opts = [{ k: "sched", n: "הלו״ז" }, ...TILES, { k: "att", n: "דורש תשומת לב" }];
+  $("setShow").innerHTML = opts.map(o => `<label class="row"><span>${esc(o.n)}</span><input type="checkbox" class="sw" data-show="${o.k}" ${isOn(o.k) ? "checked" : ""}></label>`).join("") +
+    `<div class="row"><span>להחזיר התראות שהוסתרו</span><button class="btn" id="undis">החזרה</button></div>`;
+}
+
+/* ---------- load ---------- */
+let busy = false;
+async function loadAll() {
+  if (busy) return; busy = true;
+  await getSessions();
+  const cache = LS.get("cache", {});
+  render(cache);
+  const D = Object.assign({}, cache);
+  const jobs = ["sched", ...TILES.map(t => t.k)].map(async k => {
+    const p = k === "sched" ? "budget" : TILES.find(t => t.k === k).p;
+    if (!sess[p]) { delete D[k]; return; }
+    try { D[k] = await L[k](); } catch (e) { console.warn(k, e); if (!cache[k]) D[k] = { err: String(e.message || e) }; }
+  });
+  await Promise.all(jobs);
+  const keep = {}; for (const k in D) if (D[k] && !D[k].err) keep[k] = D[k];
+  LS.set("cache", keep);
+  render(D);
+  $("upd").textContent = "עודכן " + hm(Date.now());
+  busy = false;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-login],[data-logout],[data-dis],#undis");
+  if (!b) return;
+  if (b.dataset.login) login(b.dataset.login);
+  else if (b.dataset.logout) { logout(b.dataset.logout).then(renderSettings); }
+  else if (b.dataset.dis) { e.preventDefault(); const d = LS.get("dismiss", {}); d[b.dataset.dis] = Date.now(); LS.set("dismiss", d); render(LS.get("cache", {})); }
+  else if (b.id === "undis") { LS.set("dismiss", {}); render(LS.get("cache", {})); }
+});
+document.addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.show; if (!k) return;
+  show[k] = e.target.checked; LS.set("show", show); render(LS.get("cache", {}));
+});
+$("setBtn").onclick = () => { renderSettings(); $("sheet").classList.add("on"); };
+$("closeSet").onclick = () => $("sheet").classList.remove("on");
+$("sheet").onclick = e => { if (e.target.id === "sheet") $("sheet").classList.remove("on"); };
+$("refreshBtn").onclick = loadAll;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadAll(); });
+
+(async () => {
+  renderApps(); greet();
+  try { await consumeOAuthHash(); } catch (e) { console.warn(e); }
+  loadAll();
+  setInterval(() => { if (!document.hidden) loadAll(); }, 5 * 60 * 1000);
+})();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
