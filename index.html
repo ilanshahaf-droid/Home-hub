@@ -186,7 +186,7 @@ select,input[type=time]{font:inherit;font-size:14px;background:var(--field);colo
   <div class="grid" id="tiles"></div>
 
   <div class="card" id="cardTasks" data-k="qtasks" style="--c:#4f46e5">
-    <div class="ctitle"><span class="ico"><i class="ti ti-checklist"></i></span>משימות להיום<a class="more" data-app="tasks" href="#">לרשימה<i class="ti ti-chevron-left"></i></a></div>
+    <div class="ctitle"><span class="ico"><i class="ti ti-checklist"></i></span>משימות להיום<span id="qOver" class="hint warn" style="font-size:13px;font-weight:500"></span><a class="more" data-app="tasks" href="#">לרשימה<i class="ti ti-chevron-left"></i></a></div>
     <div id="qTasks"></div>
   </div>
 
@@ -254,7 +254,6 @@ const APPS = [
 ];
 const APP_BY = Object.fromEntries(APPS.map(a => [a.u, a]));
 const TILES = [
-  { k: "tasks", n: "משימות להיום", p: "budget", app: "tasks", icon: "ti-checklist", c: "#4f46e5" },
   { k: "budget", n: "תקציב החודש", p: "budget", app: "My-budget-new/", icon: "ti-wallet", c: "#16a34a" },
   { k: "shop", n: "רשימת קניות", p: "budget", app: "House-manager/", icon: "ti-shopping-cart", c: "#f97316" },
   { k: "chores", n: "מטלות הבית", p: "down", app: "Family-work/", icon: "ti-bucket", c: "#0d9488" },
@@ -607,6 +606,7 @@ function renderWeather(D) {
 }
 function renderQTasks(D) {
   const t = D.tasks;
+  $("qOver").textContent = t && !t.err && t.overdue ? "· " + t.overdue + " באיחור" : "";
   if (!sess.budget) { $("qTasks").innerHTML = '<div class="empty">צריך להתחבר</div>'; return; }
   if (!t) { $("qTasks").innerHTML = '<div class="empty">טוען…</div>'; return; }
   if (t.err) { $("qTasks").innerHTML = '<div class="empty">לא נטען</div>'; return; }
