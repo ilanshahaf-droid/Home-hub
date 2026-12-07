@@ -313,7 +313,7 @@ function mode() {
 function setMode(m) {
   if (modeCfg().auto) LS.set("manualMode", { mode: m, auto: autoMode(), until: dayStart(new Date(), 1) });
   else LS.set("fixedMode", m);
-  render(LS.get("cache", {}));
+  safeRender(getCache());
 }
 function shown(k) {
   const m = mode(), s = LS.get("show2", {}), sec = SECTIONS.find(x => x.k === k);
@@ -459,11 +459,15 @@ const WMO = c => c === 0 ? ["ti-sun", "בהיר"] : c <= 2 ? ["ti-sun-low", "מ�
 async function where() {
   const c = LS.get("geo", null);
   if (c && c.t > Date.now() - 6 * 3600e3) return c;
+  if (c || !navigator.geolocation) { refreshGeo(); return c || { lat: 32.794, lon: 34.989, t: 0 }; }   // use the last place now, update it in the background
   return await new Promise(res => {
     if (!navigator.geolocation) return res(c || { lat: 32.794, lon: 34.989, t: 0 });
     navigator.geolocation.getCurrentPosition(p => { const v = { lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3), t: Date.now() }; LS.set("geo", v); res(v); },
-      () => res(c || { lat: 32.794, lon: 34.989, t: 0 }), { timeout: 6000, maximumAge: 3 * 3600e3 });
+      () => res(c || { lat: 32.794, lon: 34.989, t: 0 }), { timeout: 2500, maximumAge: 3 * 3600e3 });
   });
+}
+function refreshGeo() {
+  try { navigator.geolocation.getCurrentPosition(p => LS.set("geo", { lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3), t: Date.now() }), () => {}, { timeout: 10000, maximumAge: 3 * 3600e3 }); } catch (e) {}
 }
 L.weather = async () => {
   const g = await where();
@@ -656,12 +660,13 @@ function render(D) {
     $("schedTitle").textContent = "הלו״ז · " + s.label;
     $("schedBody").innerHTML = s.list.length ? s.list.slice(0, 6).map(e => evRow(e, true)).join("") : '<div class="empty">אין אירועים ' + (s.label === "היום" ? "נוספים היום" : "מחר") + "</div>";
   }
-  $("cardWeek").hidden = !shown("week") || !sess.budget; renderWeek(D);
-  renderTravel(D); renderWeather(D);
-  $("cardTasks").hidden = !shown("qtasks"); renderQTasks(D);
-  renderQChores(D);
-  $("cardShop").hidden = !shown("qshop") || !sess.budget; renderShopSugg(D);
-  renderUpcoming(D);
+  const part = f => { try { f(); } catch (e) { console.warn("part", e); } };
+  $("cardWeek").hidden = !shown("week") || !sess.budget; part(() => renderWeek(D));
+  part(() => renderTravel(D)); part(() => renderWeather(D));
+  $("cardTasks").hidden = !shown("qtasks"); part(() => renderQTasks(D));
+  part(() => renderQChores(D));
+  $("cardShop").hidden = !shown("qshop") || !sess.budget; part(() => renderShopSugg(D));
+  part(() => renderUpcoming(D));
   // attention
   $("cardAtt").hidden = !shown("att");
   const items = [], dis = LS.get("dismiss", {});
@@ -699,22 +704,34 @@ function renderSettings() {
 }
 
 /* ---------- load ---------- */
+const CACHE_V = 3;   // bump when the shape of saved data changes, so old saved data is never drawn with new code
+function getCache() { const c = LS.get("cache", {}); return c && c.v === CACHE_V ? c : { v: CACHE_V }; }
 let busy = false;
 async function loadAll() {
   if (busy) return; busy = true; $("refreshBtn").classList.add("spin");
-  await getSessions();
-  const cache = LS.get("cache", {});
-  render(cache);
-  const D = Object.assign({}, cache);
-  await Promise.all(Object.entries(JOBS).map(async ([k, p]) => {
-    if (p && !sess[p]) { delete D[k]; return; }
-    try { D[k] = await L[k](); } catch (e) { console.warn(k, e); if (!cache[k]) D[k] = { err: String(e.message || e) }; }
-  }));
-  const keep = {}; for (const k in D) if (D[k] && !D[k].err) keep[k] = D[k];
-  LS.set("cache", keep);
-  render(D);
-  $("upd").textContent = "עודכן " + hm(Date.now());
-  busy = false; $("refreshBtn").classList.remove("spin");
+  try {
+    await getSessions();
+    const cache = getCache();
+    safeRender(cache);
+    const D = Object.assign({}, cache);
+    let pendingDraw = false;
+    const draw = () => { if (pendingDraw) return; pendingDraw = true; requestAnimationFrame(() => { pendingDraw = false; safeRender(D); }); };
+    await Promise.all(Object.entries(JOBS).map(async ([k, p]) => {
+      if (p && !sess[p]) { delete D[k]; return; }
+      try { D[k] = await L[k](); } catch (e) { console.warn(k, e); if (!cache[k]) D[k] = { err: String(e.message || e) }; }
+      draw();   // each part appears as soon as its own data arrives
+    }));
+    const keep = { v: CACHE_V }; for (const k in D) if (D[k] && !D[k].err) keep[k] = D[k];
+    keep.v = CACHE_V;
+    LS.set("cache", keep);
+    safeRender(D);
+    $("upd").textContent = "עודכן " + hm(Date.now());
+  } catch (e) { console.warn(e); }
+  finally { busy = false; $("refreshBtn").classList.remove("spin"); }
+}
+/* a broken part must never stop the rest of the page */
+function safeRender(D) {
+  try { render(D); } catch (e) { console.warn("render", e); LS.set("cache", { v: CACHE_V }); }
 }
 
 /* ---------- events ---------- */
@@ -723,38 +740,38 @@ document.addEventListener("click", async e => {
   if (!b) return;
   if (b.dataset.login) login(b.dataset.login);
   else if (b.dataset.logout) { logout(b.dataset.logout).then(renderSettings); }
-  else if (b.dataset.dis) { e.preventDefault(); const d = LS.get("dismiss", {}); d[b.dataset.dis] = Date.now(); LS.set("dismiss", d); render(LS.get("cache", {})); }
-  else if (b.id === "undis") { LS.set("dismiss", {}); render(LS.get("cache", {})); }
+  else if (b.dataset.dis) { e.preventDefault(); const d = LS.get("dismiss", {}); d[b.dataset.dis] = Date.now(); LS.set("dismiss", d); safeRender(getCache()); }
+  else if (b.id === "undis") { LS.set("dismiss", {}); safeRender(getCache()); }
   else if (b.dataset.mode) setMode(b.dataset.mode);
-  else if (b.dataset.day) { selDay = selDay === b.dataset.day ? null : b.dataset.day; renderWeek(LS.get("cache", {})); }
-  else if (b.dataset.wd != null) { const c = modeCfg(), i = +b.dataset.wd; c.days = c.days.includes(i) ? c.days.filter(x => x !== i) : [...c.days, i]; LS.set("modeCfg", c); renderSettings(); render(LS.get("cache", {})); }
+  else if (b.dataset.day) { selDay = selDay === b.dataset.day ? null : b.dataset.day; renderWeek(getCache()); }
+  else if (b.dataset.wd != null) { const c = modeCfg(), i = +b.dataset.wd; c.days = c.days.includes(i) ? c.days.filter(x => x !== i) : [...c.days, i]; LS.set("modeCfg", c); renderSettings(); safeRender(getCache()); }
   else if (b.dataset.done) {
     b.classList.add("done"); b.disabled = true;
     try { await markDone(+b.dataset.done); toast("סומן כבוצע ✓"); } catch (err) { b.classList.remove("done"); b.disabled = false; toast("לא נשמר: " + (err.message || err)); return; }
-    const c = LS.get("cache", {}); if (c.tasks) { c.tasks.list = c.tasks.list.filter(t => t.id !== +b.dataset.done); c.tasks.today = c.tasks.list.length; c.tasks.overdue = c.tasks.list.filter(t => t.over).length; LS.set("cache", c); }
-    setTimeout(() => render(LS.get("cache", {})), 350);
+    const c = getCache(); if (c.tasks) { c.tasks.list = c.tasks.list.filter(t => t.id !== +b.dataset.done); c.tasks.today = c.tasks.list.length; c.tasks.overdue = c.tasks.list.filter(t => t.over).length; LS.set("cache", c); }
+    setTimeout(() => safeRender(getCache()), 350);
   }
   else if (b.dataset.approve) {
-    const c = LS.get("cache", {}), r = c.chores && c.chores.list.find(x => String(x.id) === b.dataset.approve);
+    const c = getCache(), r = c.chores && c.chores.list.find(x => String(x.id) === b.dataset.approve);
     if (!r) return;
     b.disabled = true;
     try { await approveChore(r); toast("אושר ✓"); } catch (err) { b.disabled = false; toast("האישור נכשל: " + (err.message || err)); return; }
-    c.chores.list = c.chores.list.filter(x => x !== r && String(x.id) !== b.dataset.approve); c.chores.pending = c.chores.list.length; LS.set("cache", c); render(c);
+    c.chores.list = c.chores.list.filter(x => x !== r && String(x.id) !== b.dataset.approve); c.chores.pending = c.chores.list.length; LS.set("cache", c); safeRender(c);
   }
   else if (b.dataset.sugg) { $("shopIn").value = b.dataset.sugg; $("shopForm").requestSubmit(); }
 });
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.dataset && t.dataset.show) { const [md, k] = t.dataset.show.split(":"); const s = LS.get("show2", {}); s[md] = s[md] || {}; s[md][k] = t.checked; LS.set("show2", s); render(LS.get("cache", {})); }
-  else if (t.id === "mAuto") { const c = modeCfg(); c.auto = t.checked; if (!c.auto) LS.set("fixedMode", mode()); LS.set("modeCfg", c); LS.set("manualMode", null); renderSettings(); render(LS.get("cache", {})); }
-  else if (t.id === "mFrom" || t.id === "mTo") { const c = modeCfg(); c[t.id === "mFrom" ? "from" : "to"] = t.value; LS.set("modeCfg", c); render(LS.get("cache", {})); }
+  if (t.dataset && t.dataset.show) { const [md, k] = t.dataset.show.split(":"); const s = LS.get("show2", {}); s[md] = s[md] || {}; s[md][k] = t.checked; LS.set("show2", s); safeRender(getCache()); }
+  else if (t.id === "mAuto") { const c = modeCfg(); c.auto = t.checked; if (!c.auto) LS.set("fixedMode", mode()); LS.set("modeCfg", c); LS.set("manualMode", null); renderSettings(); safeRender(getCache()); }
+  else if (t.id === "mFrom" || t.id === "mTo") { const c = modeCfg(); c[t.id === "mFrom" ? "from" : "to"] = t.value; LS.set("modeCfg", c); safeRender(getCache()); }
 });
 $("shopForm").addEventListener("submit", async e => {
   e.preventDefault();
   const v = $("shopIn").value; if (!snorm(v)) return;
   const btn = e.target.querySelector("button"); btn.disabled = true;
   try { await addShop(v); toast(`"${snorm(v)}" נוסף לקניות ✓`); $("shopIn").value = ""; $("shopIn").blur();
-    const c = LS.get("cache", {}); if (c.shop) { c.shop.count++; c.shop.recent = (c.shop.recent || []).filter(x => x !== snorm(v)); LS.set("cache", c); render(c); } }
+    const c = getCache(); if (c.shop) { c.shop.count++; c.shop.recent = (c.shop.recent || []).filter(x => x !== snorm(v)); LS.set("cache", c); safeRender(c); } }
   catch (err) { toast("לא נוסף: " + (err.message || err)); }
   btn.disabled = false;
 });
@@ -769,7 +786,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) load
   try { await consumeOAuthHash(); } catch (e) { console.warn(e); }
   loadAll();
   setInterval(() => { if (!document.hidden) loadAll(); }, 5 * 60 * 1000);
-  setInterval(() => { if (!document.hidden && !busy) render(LS.get("cache", {})); }, 60 * 1000);   // mode / travel / greeting follow the clock
+  setInterval(() => { if (!document.hidden && !busy) safeRender(getCache()); }, 60 * 1000);   // mode / travel / greeting follow the clock
 })();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
