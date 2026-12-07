@@ -77,6 +77,7 @@ background:linear-gradient(135deg,var(--hero1),var(--hero2));box-shadow:0 10px 3
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .tile{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:132px;position:relative;overflow:hidden;transition:transform .12s}
 .tile:active{transform:scale(.97)}
+.grid .tile:last-child:nth-child(odd){grid-column:1/-1;min-height:110px}
 .tile::after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;left:-30px;bottom:-40px;background:var(--c);opacity:.07}
 .tile .lab{font-size:13px;color:var(--sub);margin-top:10px}
 .tile .num{font-size:27px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.3px;line-height:1.15}
