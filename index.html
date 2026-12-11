@@ -123,10 +123,14 @@ background:linear-gradient(135deg,var(--hero1),var(--hero2));box-shadow:0 10px 3
 .app .sq{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;color:#fff;font-size:26px;
 background:linear-gradient(145deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));box-shadow:0 4px 12px color-mix(in srgb,var(--c) 35%,transparent)}
 .app:active .sq{transform:scale(.93)}
+.glab{font-size:12.5px;font-weight:600;color:var(--sub);margin:12px 2px 4px}
+.glab:first-child{margin-top:0}
+.appsfoot{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.appsfoot .btn{font-size:13px;padding:7px 12px}
 /* misc */
 .banner{background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;font-size:14px;box-shadow:var(--shadow);line-height:1.5}
 .conn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-button.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:9px 13px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+button.btn,a.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:9px 13px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 button.btn.pri{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;border:0}
 .sheet{position:fixed;inset:0;background:rgba(10,12,20,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .sheet.on{display:flex}
@@ -214,7 +218,7 @@ select,input[type=time]{font:inherit;font-size:14px;background:var(--field);colo
 
   <div class="card" style="--c:#0ea5e9">
     <div class="ctitle"><span class="ico"><i class="ti ti-layout-grid"></i></span>האפליקציות שלי</div>
-    <div class="apps" id="apps"></div>
+    <div id="apps"></div>
   </div>
   <div class="upd" id="upd"></div>
 </div>
@@ -239,21 +243,37 @@ const PROJ = {
   budget: { url: "https://pznpibrlcbjpcoxagxns.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6bnBpYnJsY2JqcGNveGFneG5zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NjEzMjUsImV4cCI6MjEwMjUzNzMyNX0.dvfKlGyI1U_E7G5POQJkLn28gky7cTyJbQqT3Mie_YU", apps: "סדר יום, תקציב, משק בית, טפסים" },
   down: { url: "https://btbqngxgxsvbcocxxdhk.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ0YnFuZ3hneHN2YmNvY3h4ZGhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNzAwOTUsImV4cCI6MjEwNTY0NjA5NX0.Lf2BYf77Xtkp6zWyuDx8TF9BM9ceEIAG6IFVw3Viso8", apps: "מטלות הבית, חצי חצי, הקופה שלנו" }
 };
+/* all of Ilan's apps, like the "האפליקציות שלי" page. pkg = native Android app (opened through סדר יום) */
 const APPS = [
-  { n: "סדר יום", i: "ti-checklist", u: "Reminders-web/", c: "#4f46e5" },
-  { n: "תקציב", i: "ti-wallet", u: "My-budget-new/", c: "#16a34a" },
-  { n: "קניות", i: "ti-shopping-cart", u: "House-manager/", c: "#f97316" },
-  { n: "טפסים", i: "ti-file-text", u: "My-Forms/", c: "#2563eb" },
-  { n: "מטלות", i: "ti-bucket", u: "Family-work/", c: "#0d9488" },
-  { n: "חצי חצי", i: "ti-scale", u: "Hetzi-hetzi/", c: "#db2777" },
-  { n: "הקופה", i: "ti-pig-money", u: "Ayala-save-money/", c: "#d97706" },
-  { n: "זכרונות", i: "ti-photo", u: "Vacation-album/", c: "#9333ea" },
-  { n: "בריאות", i: "ti-heartbeat", u: "Be-Healthy/", c: "#e11d48" },
-  { n: "מדריך חיפה", i: "ti-map-pin", u: "Haifa-guide/", c: "#0891b2" },
-  { n: "לאן יוצאים", i: "ti-trees", u: "Where-to-go/", c: "#65a30d" },
-  { n: "משחקים", i: "ti-dice-5", u: "Family-games/", c: "#7c3aed" }
+  { g: "android", n: "סדר יום", i: "ti-checklist", u: "Reminders-web/", c: "#4f46e5", pkg: "com.ilan.reminders" },
+  { g: "android", n: "אנשי הקשר", i: "ti-address-book", u: "Contacts-web/", c: "#0284c7", pkg: "com.ilan.contacts" },
+  { g: "android", n: "ההודעות", i: "ti-message-circle", u: null, c: "#16a34a", pkg: "com.ilan.messages" },
+  { g: "android", n: "הכספת", i: "ti-lock", u: "My-vault/", c: "#334155", pkg: "com.ilan.vault" },
+  { g: "android", n: "הבלוטות׳", i: "ti-bluetooth", u: null, c: "#2563eb", pkg: "com.ilan.btmanager" },
+  { g: "android", n: "מצב נהיגה", i: "ti-car", u: null, c: "#dc2626", pkg: "com.ilan.carlauncher" },
+  { g: "android", n: "פסק זמן", i: "ti-moon-stars", u: null, c: "#7c3aed", pkg: "com.ilan.timeout" },
+  { g: "home", n: "תקציב", i: "ti-wallet", u: "My-budget-new/", c: "#16a34a" },
+  { g: "home", n: "משק בית", i: "ti-shopping-cart", u: "House-manager/", c: "#f97316" },
+  { g: "home", n: "חצי חצי", i: "ti-scale", u: "Hetzi-hetzi/", c: "#db2777" },
+  { g: "home", n: "הקופה", i: "ti-pig-money", u: "Ayala-save-money/", c: "#d97706" },
+  { g: "home", n: "מטלות", i: "ti-bucket", u: "Family-work/", c: "#0d9488" },
+  { g: "home", n: "הזכרונות", i: "ti-photo", u: "Vacation-album/", c: "#9333ea" },
+  { g: "home", n: "לאן יוצאים", i: "ti-trees", u: "Where-to-go/", c: "#65a30d" },
+  { g: "work", n: "ממלא טפסים", i: "ti-file-text", u: "My-Forms/", c: "#2563eb" },
+  { g: "work", n: "הסכמת הורים", i: "ti-signature", u: "My-Forms/consent/", c: "#0891b2" },
+  { g: "sites", n: "מדריך חיפה", i: "ti-map-pin", u: "Haifa-guide/", c: "#0891b2" },
+  { g: "sites", n: "בריאות בפשטות", i: "ti-heartbeat", u: "Be-Healthy/", c: "#e11d48" },
+  { g: "sites", n: "מה לצפות?", i: "ti-device-tv", u: "streaming-app/", c: "#475569" },
+  { g: "fun", n: "משחקים", i: "ti-dice-5", u: "Family-games/", c: "#7c3aed" },
+  { g: "fun", n: "עד העצם", i: "ti-cards", u: "Down-to-the-bone/", c: "#b45309" },
+  { g: "fun", n: "חרטטן!", i: "ti-mood-tongue-wink", u: "Shit-me-not/", c: "#ea580c" },
+  { g: "fun", n: "כן·לא·אולי", i: "ti-heart", u: "Ken-lo-ulai/", c: "#e11d48" },
+  { g: "fun", n: "כמה מכירים?", i: "ti-hearts", u: "couple-game/", c: "#db2777" },
+  { g: "fun", n: "מילון בדרך", i: "ti-language", u: "English-learning/", c: "#0d9488" }
 ];
-const APP_BY = Object.fromEntries(APPS.map(a => [a.u, a]));
+const GROUPS = { android: "אפליקציות אנדרואיד", home: "בית ומשפחה", work: "עבודה", sites: "אתרים", fun: "משחקים ולמידה" };
+const MY_APPS = GH + "My-apps/";
+const APP_BY = Object.fromEntries(APPS.filter(a => a.u).map(a => [a.u, a]));
 const TILES = [
   { k: "budget", n: "תקציב החודש", p: "budget", app: "My-budget-new/", icon: "ti-wallet", c: "#16a34a" },
   { k: "shop", n: "רשימת קניות", p: "budget", app: "House-manager/", icon: "ti-shopping-cart", c: "#f97316" },
@@ -323,6 +343,12 @@ function shown(k) {
 
 /* ---------- native סדר יום links ---------- */
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
+function nativeHref(a) {
+  const fb = a.u ? GH + a.u : MY_APPS;
+  if (!IS_ANDROID) return fb;
+  if (a.pkg === "com.ilan.reminders") return appHref("Reminders-web/");
+  return "intent://open/app/" + a.pkg + "#Intent;scheme=com.ilan.reminders;package=com.ilan.reminders;S.browser_fallback_url=" + encodeURIComponent(fb) + ";end";
+}
 function appHref(u) {
   if (u === "tasks" || u === "overdue") {
     if (IS_ANDROID) return "intent://open/" + u + "#Intent;scheme=com.ilan.reminders;package=com.ilan.reminders;S.browser_fallback_url=" + encodeURIComponent(GH + "Reminders-web/") + ";end";
@@ -530,8 +556,13 @@ function greet() {
   $("hello").textContent = (h < 5 ? "לילה טוב" : h < 12 ? "בוקר טוב" : h < 17 ? "צהריים טובים" : h < 21 ? "ערב טוב" : "לילה טוב") + ", אילן";
   $("today").textContent = new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
 }
+let appsAll = false;
 function renderApps() {
-  $("apps").innerHTML = APPS.map(a => `<a class="app" href="${appHref(a.u)}" style="--c:${a.c}"><span class="sq"><i class="ti ${a.i}" aria-hidden="true"></i></span>${esc(a.n)}</a>`).join("");
+  const order = mode() === "work" ? ["android", "work", "home", "sites", "fun"] : ["android", "home", "work", "sites", "fun"];
+  const show = appsAll ? order : order.slice(0, 3);
+  const icon = a => `<a class="app" href="${a.pkg ? nativeHref(a) : appHref(a.u)}" style="--c:${a.c}"><span class="sq"><i class="ti ${a.i}" aria-hidden="true"></i></span>${esc(a.n)}</a>`;
+  $("apps").innerHTML = show.map(g => `<div class="glab">${GROUPS[g]}</div><div class="apps">${APPS.filter(a => a.g === g).map(icon).join("")}</div>`).join("")
+    + `<div class="appsfoot"><button class="btn" id="appsMore">${appsAll ? "פחות" : "עוד אתרים ומשחקים"}<i class="ti ti-chevron-${appsAll ? "up" : "down"}"></i></button><a class="btn" href="${MY_APPS}"><i class="ti ti-download"></i>הורדות ועדכונים</a></div>`;
 }
 function renderConn() {
   const missing = Object.keys(PROJ).filter(p => !sess[p]);
@@ -691,6 +722,7 @@ function render(D) {
   if (pend && m === "home") c.push(`<span class="chip"><i class="ti ti-bell"></i><b>${pend}</b> לאישור</span>`);
   $("chips").innerHTML = c.join("");
   document.querySelectorAll("[data-app]").forEach(el => el.href = appHref(el.dataset.app));
+  if (renderApps.lastMode !== m) { renderApps.lastMode = m; renderApps(); }
 }
 function renderSettings() {
   $("setConn").innerHTML = Object.keys(PROJ).map(p => `<div class="row"><div>${esc(PROJ[p].apps)}<small>${sess[p] ? "מחובר: " + esc(sess[p].user.email) : "לא מחובר"}</small></div>${sess[p] ? `<button class="btn" data-logout="${p}">התנתקות</button>` : `<button class="btn pri" data-login="${p}"><i class="ti ti-brand-google"></i>התחברות</button>`}</div>`).join("");
@@ -737,6 +769,7 @@ function safeRender(D) {
 
 /* ---------- events ---------- */
 document.addEventListener("click", async e => {
+  if (e.target.closest("#appsMore")) { appsAll = !appsAll; renderApps(); return; }
   const b = e.target.closest("[data-login],[data-logout],[data-dis],#undis,[data-mode],[data-day],[data-done],[data-approve],[data-sugg],[data-wd]");
   if (!b) return;
   if (b.dataset.login) login(b.dataset.login);
