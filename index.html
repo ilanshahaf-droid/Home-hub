@@ -357,7 +357,7 @@ function appHref(u) {
   if (u === "Reminders-web/" && IS_ANDROID)
     return "intent://open#Intent;scheme=com.ilan.reminders;package=com.ilan.reminders;S.browser_fallback_url=" + encodeURIComponent(GH + u) + ";end";
   /* on the phone, web apps open in their installed app (Chrome or Samsung Internet) through סדר יום */
-  if (IS_ANDROID) return "intent://open/web?u=" + encodeURIComponent(GH + u) + "#Intent;scheme=com.ilan.reminders;package=com.ilan.reminders;S.browser_fallback_url=" + encodeURIComponent(GH + u) + ";end";
+  if (IS_ANDROID) return "intent://open/web?u=" + encodeURIComponent(GH + u) + "&n=" + encodeURIComponent((APPS.find(a => a.u === u) || {}).n || "") + "#Intent;scheme=com.ilan.reminders;package=com.ilan.reminders;S.browser_fallback_url=" + encodeURIComponent(GH + u) + ";end";
   return GH + u;
 }
 
