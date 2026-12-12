@@ -427,17 +427,28 @@ L.budget = async () => {
   const b = (st.settings && st.settings.budgets) || {};
   return { spent, total: Object.values(b).reduce((s, v) => s + (+v || 0), 0) };
 };
-/* the same shopping row the household app's quick-add page uses */
+/* the same row Buy the way opens: the household's list if you're in one, else your own main list */
 async function shopRow() {
   const { data, error } = await SB.budget.from("user_data").select("*").eq("kind", "shopping_lists");
   if (error) throw error;
   const uid = sess.budget.user.id, all = data || [];
   let hid = null;
   try { const r = await SB.budget.from("household_members").select("household_id").eq("user_id", uid).maybeSingle(); if (!r.error && r.data) hid = r.data.household_id; } catch (e) {}
-  let stored = null; try { stored = localStorage.getItem("active_shopping_row"); } catch (e) {}
-  return (stored && all.find(r => r.id === stored)) || (hid && all.find(r => r.household_id === hid))
-    || all.find(r => r.owner_id === uid && !r.household_id && r.payload && r.payload.main)
-    || all.find(r => r.owner_id === uid && !r.household_id) || all.find(r => r.owner_id === uid) || all[0] || null;
+  const own = all.filter(r => r.owner_id === uid);
+  return (hid && all.find(r => r.household_id === hid))
+    || own.find(r => !r.household_id && r.payload && r.payload.main) || own.find(r => !r.household_id) || own[0] || all[0] || null;
+}
+/* Buy the way's "current round": items added since the list was last fully bought (its card shows bought/total of it) */
+function roundStats(l) {
+  const items = l.items || [], bought = new Set(l.bought || []), inList = new Set(items);
+  const open = items.filter(i => !bought.has(i));
+  let round = Array.isArray(l.round) ? new Set(l.round.filter(i => inList.has(i))) : null;
+  const closed = !!l.roundClosed;
+  if (!round) round = new Set(open);
+  else if (open.length && closed) round = new Set(open);
+  else open.forEach(i => round.add(i));
+  const done = [...round].filter(i => bought.has(i)).length;
+  return { open: open.length, total: open.length ? round.size : 0, done: open.length ? done : 0 };
 }
 function pickList(payload) {
   const lists = (payload && Object.keys(payload).length) ? payload : { main: { name: "רשימה ראשית", items: [], bought: [] } };
@@ -446,9 +457,10 @@ function pickList(payload) {
 L.shop = async () => {
   const row = await shopRow();
   const { lists, key } = pickList(row && row.payload);
-  const l = lists[key] || {}, bought = l.bought || [];
+  const l = lists.main || lists[key] || {}, bought = l.bought || [];
   const open = (l.items || []).filter(i => !bought.includes(i));
-  return { count: open.length, sample: open.slice(0, 4), recent: bought.slice(-8).reverse() };
+  const st = roundStats(l);
+  return { count: open.length, done: st.done, total: st.total, sample: open.slice(0, 4), recent: bought.slice(-8).reverse() };
 };
 L.chores = async () => {
   const [rep, kids, chores] = await Promise.all([
@@ -584,7 +596,9 @@ function tileHTML(t, D) {
       extra = `<div class="bar"><i class="${pc > 100 ? "over" : ""}" style="width:${Math.min(100, pc).toFixed(0)}%"></i></div>`; }
     else hint = "הוצאות החודש";
   }
-  else if (t.k === "shop") { num = d.count; hint = d.count ? "פריטים חסרים" : "הרשימה ריקה"; }
+  else if (t.k === "shop") { const tot = d.total != null ? d.total : d.count, dn = d.done || 0;
+    num = `<span dir="ltr">${dn}/${tot}</span>`; hint = d.count ? "נשארו " + d.count + " לקנות" : "הכול נקנה";
+    if (tot) extra = `<div class="bar"><i style="width:${Math.round(dn / tot * 100)}%"></i></div>`; }
   else if (t.k === "chores") { num = d.pending; hint = d.pending ? "ממתינים לאישור" : "אין ממתינים"; cls = d.pending ? "warn" : "ok"; badge = d.pending; }
   else if (t.k === "hetzi") { num = money(d.bal); hint = Math.abs(d.bal) < 0.5 ? "מאוזן" : d.bal > 0 ? "קרן חייבת לך" : "אתה חייב לקרן"; }
   else if (t.k === "kupa") { num = money(d.balance); hint = d.pending ? (d.pending === 1 ? "בקשה חדשה" : d.pending + " בקשות חדשות") : "יתרה בקופה"; cls = d.pending ? "warn" : ""; badge = d.pending; }
@@ -739,7 +753,7 @@ function renderSettings() {
 }
 
 /* ---------- load ---------- */
-const CACHE_V = 3;   // bump when the shape of saved data changes, so old saved data is never drawn with new code
+const CACHE_V = 4;   // bump when the shape of saved data changes, so old saved data is never drawn with new code
 function getCache() { const c = LS.get("cache", {}); return c && c.v === CACHE_V ? c : { v: CACHE_V }; }
 let busy = false;
 async function loadAll() {
