@@ -381,7 +381,7 @@ async function login(p) {
   LS.set("pending", p);
   await SB[p].auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } });
 }
-async function logout(p) { await SB[p].auth.signOut(); LS.set("cache", {}); loadAll(); }
+async function logout(p) { await SB[p].auth.signOut({ scope: 'local' }); LS.set("cache", {}); loadAll(); }
 const sess = {};
 async function getSessions() { for (const p of Object.keys(SB)) { const { data } = await SB[p].auth.getSession(); sess[p] = data.session || null; } }
 
