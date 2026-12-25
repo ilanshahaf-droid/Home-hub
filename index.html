@@ -409,7 +409,47 @@ L.tasks = async () => {    // same rule as the app's "היום" filter
   return { today: today.length, overdue: today.filter(t => t.over).length, list: today.slice(0, 12), week };
 };
 const bnorm = s => String(s || "").trim().replace(/-/g, "–").replace(/\s+/g, " ");
+/* ---------- two-factor (the budget tables now require aal2) ---------- */
+let _mfaP = null, _mfaSkipUntil = 0;
+function mfaPrompt(factorId) {
+  return new Promise(res => {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,18,32,.88);display:flex;align-items:center;justify-content:center;direction:rtl;padding:20px";
+    d.innerHTML = '<div style="background:#fff;color:#222;border-radius:18px;padding:20px;width:min(320px,100%);text-align:center;font-family:inherit"><div style="font-size:34px">🛡️</div><b style="display:block;margin:4px 0">אימות דו-שלבי לתקציב</b><div style="font-size:13px;color:#666">הקלד את הקוד בן 6 הספרות מאפליקציית האימות</div><input id="hubMfa" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="width:100%;box-sizing:border-box;margin:12px 0 6px;padding:12px;font-size:24px;letter-spacing:8px;text-align:center;direction:ltr;border:1px solid #ccd;border-radius:12px"><div id="hubMfaErr" style="color:#c0392b;min-height:20px;font-size:13px"></div><button id="hubMfaOk" style="width:100%;padding:12px;border:0;border-radius:12px;background:#16a34a;color:#fff;font-weight:800;font-size:16px">אימות</button><button id="hubMfaNo" style="width:100%;padding:10px;border:0;background:none;color:#666;margin-top:4px">לא עכשיו</button></div>';
+    document.body.appendChild(d);
+    const c = SB.budget, inp = d.querySelector("#hubMfa"), err = d.querySelector("#hubMfaErr");
+    setTimeout(() => inp.focus(), 80);
+    const go = async () => {
+      const code = inp.value.trim(); if (!/^\d{6}$/.test(code)) { err.textContent = "6 ספרות"; return; }
+      err.textContent = "מאמת…";
+      const ch = await c.auth.mfa.challenge({ factorId });
+      if (ch.error) { err.textContent = ch.error.message; return; }
+      const v = await c.auth.mfa.verify({ factorId, challengeId: ch.data.id, code });
+      if (v.error) { err.textContent = "קוד שגוי"; inp.value = ""; return; }
+      d.remove(); res(true);
+    };
+    d.querySelector("#hubMfaOk").onclick = go; inp.oninput = () => { if (inp.value.length === 6) go(); };
+    d.querySelector("#hubMfaNo").onclick = () => { d.remove(); res(false); };
+  });
+}
+async function ensureAal2() {
+  const c = SB.budget;
+  const a = await c.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (a.error || !a.data) return true;
+  if (!(a.data.nextLevel === "aal2" && a.data.currentLevel !== "aal2")) return true;
+  if (Date.now() < _mfaSkipUntil) return false;
+  if (!_mfaP) _mfaP = (async () => {
+    const f = await c.auth.mfa.listFactors();
+    const t = ((f.data && f.data.totp) || []).find(x => x.status === "verified");
+    if (!t) return true;
+    const ok = await mfaPrompt(t.id);
+    if (!ok) _mfaSkipUntil = Date.now() + 10 * 60000;
+    return ok;
+  })().finally(() => { _mfaP = null; });
+  return _mfaP;
+}
 L.budget = async () => {
+  if (!(await ensureAal2())) throw new Error("נדרש אימות דו-שלבי לתקציב");
   const { data, error } = await SB.budget.from("budget_data").select("data,updated_at").order("updated_at", { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
   const st = (data && data.data) || {};
